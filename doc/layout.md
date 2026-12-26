@@ -2,17 +2,17 @@
 
 ## Root
 - `<Box>` container with padding
-- Header row with the Loading Process image on the left and Type/Status filters on the right
-- Search and Add Object controls on the row below
+- Compact Loading Process image and version, followed by Type/Status filters, Search, Reset filters, and Add object
 
 ## Filter Bar
-- `<Select>`: Filter Type
-- `<Select>`: Filter Status
+- `<Select>`: Type
+- `<Select>`: Status
 - `<TextField>`: Search
-- `<Checkbox>` with visible label `Actually`: checked loads the current actual-object set from `GET /v1/objects/actual`; unchecked retains the existing object flow
-- `<Button>`: + Add Object. Clicking it opens the Add Object modal form; it does not navigate away from the main form.
+- `<Button>`: Reset filters clears Type, Status, and Search without fetching again or changing the selected object
+- `<Button>`: Add object. Clicking it opens the Add Object modal form; it does not navigate away from the main form. It is disabled while loading and until the first successful load.
 
 ## Actually mode
+- **Design only:** this mode is not implemented in the current frontend.
 - The checkbox belongs to the main form, outside the Add Object modal.
 - When checked, replace the normal list with the response from `GET /v1/objects/actual`. Include all objects with `status=active`; exclude `inactive` objects. Type, current value, service date, and service-task status do not filter the list. All object fields and nested details are shown read-only.
 - Disable create, edit, delete, and related-data actions while checked. When unchecked, restore the existing behavior.
@@ -61,5 +61,6 @@ The Type select offers `calendar`, `mileage`, `event`, `combined`, and `other`.
 Request fields, allowed values, and response details are defined in [api.md](api.md).
 
 ## Main Grid
-- Left column (xs=4): Objects List
-- Right column (xs=8): Object Details
+- At `md` and above, Objects List and Object Details appear side by side in 4:8 columns.
+- Below `md`, selecting an object opens its details; **Back to objects** returns to the list and restores focus. The browser's Back behavior is unchanged.
+- Loading uses skeletons; load failures show Retry. Empty results and filters with no matches have distinct messages.
