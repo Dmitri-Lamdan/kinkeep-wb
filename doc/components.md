@@ -1,6 +1,6 @@
 # React Components
 
-In the default mode, object data comes from `GET /v1/objects`. In `Actually` mode, the list is loaded from `GET /v1/objects/actual`. In both modes, nested `events`, `intervals`, and `serviceTasks` are read from the selected object.
+Object data comes from `GET /v1/objects`; nested `events`, `intervals`, and `serviceTasks` are read from the selected object. The `Actually` mode described below is a design proposal and is not implemented in the current frontend.
 
 ## ObjectsManager
 - Root component, holds state and layout
@@ -8,12 +8,14 @@ In the default mode, object data comes from `GET /v1/objects`. In `Actually` mod
 - Provides an `Actually` checkbox on the main form. Unchecked, it retains the current loading/business-logic flow; checked, it loads `ManagedObject[]` from `GET /v1/objects/actual`.
 - In checked mode, displays all returned object details as read-only and disables create, update, delete, and related-data mutations. Unchecking returns to the existing mode.
 - Filters by `type`, `status`, and `name`
+- Resets all filters without a request, preserves selection, and switches between the list and details on screens below `md`
 
 ## FilterBar
 Props:
 - `typeFilter`, `statusFilter`, `searchQuery`
 - `typeOptions`, `statusOptions` from the API response
 - `onAddObject()` is called when **+ Add Object** is clicked.
+- `onResetFilters()` clears the controlled Type, Status, and Search fields.
 
 ## Add Object workflow
 
@@ -48,6 +50,7 @@ Props:
 - `activeTab`
 - `onTabChange(index)`
 - Renders Details, Events, Intervals, and Service tasks from that object
+- Groups primary and system details, hides zero counts, and keeps wide tables scrollable within the details panel
 
 ## EventsTable
 Props:

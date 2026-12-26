@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
 import Grid from '@mui/material/Grid';
+import Skeleton from '@mui/material/Skeleton';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 import { createManagedObject, fetchObjects } from '../api/objects';
 import type { CreateManagedObjectRequest } from '../api/objects';
 import packageJson from '../../package.json';
@@ -24,6 +26,13 @@ export default function ObjectsManager() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [addObjectOpen, setAddObjectOpen] = useState(false);
+    const [hasLoaded, setHasLoaded] = useState(false);
+    const [mobileDetails, setMobileDetails] = useState(false);
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
+    const focusTarget = useRef<'details' | 'list' | null>(null);
 
     const loadObjects = useCallback(async (signal?: AbortSignal) => {
         setLoading(true);
@@ -31,6 +40,7 @@ export default function ObjectsManager() {
         try {
             const loaded = await fetchObjects(signal);
             setObjects(loaded);
+            setHasLoaded(true);
             setSelectedId((current) =>
                 current && loaded.some((object) => object.id === current)
                     ? current
@@ -45,6 +55,21 @@ export default function ObjectsManager() {
             if (!signal?.aborted) setLoading(false);
         }
     }, []);
+
+    useEffect(() => {
+        if (!isMobile || loading) return;
+        if (mobileDetails && focusTarget.current === 'details') {
+            headingRef.current?.focus();
+            focusTarget.current = null;
+        } else if (!mobileDetails && focusTarget.current === 'list') {
+            const rows = listRef.current?.querySelectorAll<HTMLElement>('[data-object-id]');
+            const selectedRow = Array.from(rows ?? []).find(
+                (row) => row.dataset.objectId === selectedId,
+            );
+            (selectedRow ?? listRef.current)?.focus();
+            focusTarget.current = null;
+        }
+    }, [isMobile, mobileDetails, loading, selectedId]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -82,13 +107,17 @@ export default function ObjectsManager() {
         setSelectedId(created.id);
         setActiveTab(0);
         setError(null);
+        if (isMobile) {
+            focusTarget.current = 'details';
+            setMobileDetails(true);
+        }
     };
     const handleOpenAddObject: React.MouseEventHandler<HTMLButtonElement> = () => {
         setAddObjectOpen(true);
     };
 
     return (
-        <Box sx={{ p: 3 }}>
+        <Box sx={{ p: { xs: 2, md: 3 } }}>
             <FilterBar
                 header={
                     <Box className="filterBarHeading">
@@ -97,11 +126,11 @@ export default function ObjectsManager() {
                             alt="Loading Process"
                             style={{
                                 display: 'block',
-                                width: 'min(360px, 100%)',
-                                height: 'auto',
+                                maxWidth: '100%',
+                                height: '56px',
                             }}
                         />
-                        <span className="appVersion">Version {packageJson.version}</span>
+                        <span className="appVersion">v{packageJson.version}</span>
                     </Box>
                 }
                 typeFilter={typeFilter}
@@ -109,10 +138,15 @@ export default function ObjectsManager() {
                 searchQuery={searchQuery}
                 typeOptions={typeOptions}
                 statusOptions={statusOptions}
-                addDisabled={loading}
+                addDisabled={loading || !hasLoaded}
                 onTypeFilterChange={setTypeFilter}
                 onStatusFilterChange={setStatusFilter}
                 onSearchQueryChange={setSearchQuery}
+                onResetFilters={() => {
+                    setTypeFilter('');
+                    setStatusFilter('');
+                    setSearchQuery('');
+                }}
                 onAddObject={handleOpenAddObject}
             />
             <AddObjectDialog
@@ -131,33 +165,55 @@ export default function ObjectsManager() {
                     }
                 >
                     Could not load objects from GET /v1/objects. {error}
+                    {hasLoaded ? ' Displayed data may be out of date.' : null}
                 </Alert>
             ) : null}
             {loading ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-                    <CircularProgress />
-                </Box>
-            ) : (
-                <Grid container spacing={2}>
-                    <Grid size={{ xs: 12, md: 4 }}>
-                        <ObjectList
-                            objects={filteredObjects}
-                            selectedId={selectedId}
-                            onSelectObject={(object) => {
-                                setSelectedId(object.id);
-                                setActiveTab(0);
-                            }}
-                        />
-                    </Grid>
-                    <Grid size={{ xs: 12, md: 8 }}>
-                        <ObjectDetails
-                            selectedObject={selectedObject}
-                            activeTab={activeTab}
-                            onTabChange={setActiveTab}
-                        />
-                    </Grid>
+                <Grid container spacing={2} role="status" aria-label="Loading objects" aria-busy="true">
+                    <Grid size={{ xs: 12, md: 4 }}><Skeleton variant="rounded" height={260} /></Grid>
+                    <Grid size={{ xs: 12, md: 8 }}><Skeleton variant="rounded" height={260} /></Grid>
                 </Grid>
-            )}
+            ) : hasLoaded ? (
+                <Grid container spacing={2}>
+                    {!isMobile || !mobileDetails ? (
+                        <Grid size={{ xs: 12, md: 4 }}>
+                            <Box ref={listRef} tabIndex={-1}>
+                                <ObjectList
+                                    objects={filteredObjects}
+                                    hasObjects={objects.length > 0}
+                                    selectedId={selectedId}
+                                    onSelectObject={(object) => {
+                                        setSelectedId(object.id);
+                                        setActiveTab(0);
+                                        if (isMobile) {
+                                            focusTarget.current = 'details';
+                                            setMobileDetails(true);
+                                        }
+                                    }}
+                                />
+                            </Box>
+                        </Grid>
+                    ) : null}
+                    {!isMobile || mobileDetails ? (
+                        <Grid size={{ xs: 12, md: 8 }}>
+                            {isMobile ? (
+                                <Button onClick={() => {
+                                    focusTarget.current = 'list';
+                                    setMobileDetails(false);
+                                }}>
+                                    Back to objects
+                                </Button>
+                            ) : null}
+                            <ObjectDetails
+                                headingRef={headingRef}
+                                selectedObject={selectedObject}
+                                activeTab={activeTab}
+                                onTabChange={setActiveTab}
+                            />
+                        </Grid>
+                    ) : null}
+                </Grid>
+            ) : null}
         </Box>
     );
 }

@@ -5,11 +5,11 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import type { ObjectEvent } from '../types';
+import { formatDate } from '../dateFormatting';
 
 export interface EventsTableProps {
     events: ObjectEvent[];
 }
-
 export default function EventsTable({ events }: EventsTableProps) {
     if (events.length === 0) {
         return (
@@ -33,7 +33,7 @@ export default function EventsTable({ events }: EventsTableProps) {
                 {events.map((event) => (
                     <TableRow key={event.id}>
                         <TableCell>{event.userId}</TableCell>
-                        <TableCell>{formatTimestamp(event.timestamp)}</TableCell>
+                        <TableCell>{formatDate(event.timestamp)}</TableCell>
                         <TableCell>{event.eventType}</TableCell>
                         <TableCell>{event.message}</TableCell>
                     </TableRow>
@@ -41,11 +41,4 @@ export default function EventsTable({ events }: EventsTableProps) {
             </TableBody>
         </Table>
     );
-}
-
-function formatTimestamp(value: string): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleString();
 }

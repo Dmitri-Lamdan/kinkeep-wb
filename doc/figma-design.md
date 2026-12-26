@@ -12,10 +12,8 @@ Use this brief to recreate the current **Objects Manager** interface in Figma. I
 Create a desktop frame at **1440 × 1000 px**.
 
 1. Set the page background to `#f5f5f5` and use 24 px outer padding.
-2. At the top, place the Loading Process wordmark on the left, with the app version beside it.
-3. Place the filter controls to the right of the heading:
-   - First row: **Filter Type** and **Filter Status** selects.
-   - Second row: labeled **Search** field and primary **Add Object** button.
+2. At the top, place the compact Loading Process wordmark on the left, with the app version beside it.
+3. Place compact **Type**, **Status**, and labeled **Search** controls alongside **Reset filters** and **Add object**.
 4. Below the header, create a two-column content area with a 16 px gutter:
    - Left column: about one third of the available width.
    - Right column: about two thirds of the available width.
@@ -29,14 +27,14 @@ Create a desktop frame at **1440 × 1000 px**.
 - Muted supporting text: `Loaded from GET /v1/objects`
 - A compact legend for Calendar, Mileage, Event, Combined, and Other, each paired with its type icon.
 - A dense selectable list. Each row shows the object name and a secondary summary with its type icon and available status/value or service information.
-- Make the selected row visibly distinct using the primary color or a light primary-tinted background.
+- Show a status badge; distinguish the selected row with a check mark, a primary-tinted background, and a left border.
 - When the current filters match nothing, show: `No objects match the current filters.`
 
 ### Object Details card
 
 - Heading: **Object Details**
-- Show four tabs: **Details**, **Events (count)**, **Intervals (count)**, and **Service tasks (count)**.
-- The Details tab displays the selected object’s name, type, status, current value, next service date, created/updated dates, last change, and ID. Keep the ID visually secondary.
+- Show four tabs: **Details**, **Events**, **Intervals**, and **Service tasks**. Show nonzero counts separately.
+- The Details tab groups primary and system information; keep system fields visually secondary.
 - Events, intervals, and service tasks use compact tables with clear column headings.
 - With no selection, show: `Select an object to view details.`
 - With no related records, show a short empty-state message in the selected tab.
@@ -69,7 +67,7 @@ Use Material UI-like controls: modest corner radii, restrained elevation, thin n
 ## Responsive behavior
 
 - At desktop widths, keep the list and details side by side, with the list narrower than the details panel.
-- At narrower widths, stack the Objects card above Object Details.
+- Below `md`, show the list first and open details when an object is selected; provide a Back to objects button.
 - Allow the heading and controls to wrap. Keep filter fields and action buttons usable without horizontal page scrolling.
 - Tabs may scroll horizontally when their labels do not fit.
 
@@ -78,7 +76,7 @@ Use Material UI-like controls: modest corner radii, restrained elevation, thin n
 1. **Default:** objects loaded, first object selected, Details tab active.
 2. **No selection:** Objects list visible and the details empty state shown.
 3. **No matches:** Objects empty state shown after filtering.
-4. **Loading:** centered progress indicator in the content area.
+4. **Loading:** list and details skeletons.
 5. **Load error:** error message with a Retry action.
 6. **Add Object:** modal with empty fields.
 7. **Add Object validation/error:** invalid field helper text or request error visible.

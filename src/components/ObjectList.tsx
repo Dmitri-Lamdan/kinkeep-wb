@@ -5,12 +5,15 @@ import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
+import Chip from '@mui/material/Chip';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import CategoryIcon from '@mui/icons-material/Category';
+import CheckIcon from '@mui/icons-material/Check';
 import HandshakeIcon from '@mui/icons-material/Handshake';
 import MergeTypeIcon from '@mui/icons-material/MergeType';
 import SpeedIcon from '@mui/icons-material/Speed';
 import type { ManagedObject, ObjectEvent, ObjectInterval } from '../types';
+import { formatDate } from '../dateFormatting';
 
 const OBJECT_TYPES = [
     { type: 'calendar', label: 'Calendar' },
@@ -23,12 +26,13 @@ const OBJECT_TYPES = [
 export interface ObjectListProps {
     objects: ManagedObject[];
     selectedId?: string;
+    hasObjects?: boolean;
     onSelectObject: (object: ManagedObject) => void;
 }
-
 export default function ObjectList({
     objects,
     selectedId,
+    hasObjects = true,
     onSelectObject,
 }: ObjectListProps) {
     return (
@@ -51,15 +55,20 @@ export default function ObjectList({
                 <List dense disablePadding>
                     {objects.length === 0 ? (
                         <Typography variant="body2" color="text.secondary">
-                            No objects match the current filters.
+                            {hasObjects ? 'No objects match the current filters.' : 'No objects found.'}
                         </Typography>
                     ) : (
                         objects.map((object) => (
                             <ListItemButton
                                 key={object.id}
                                 selected={object.id === selectedId}
+                                aria-pressed={object.id === selectedId}
+                                data-object-id={object.id}
                                 onClick={() => onSelectObject(object)}
                             >
+                                {object.id === selectedId ? (
+                                    <CheckIcon className="selectedObjectIcon" aria-hidden="true" />
+                                ) : null}
                                 <ListItemText
                                     primary={object.name}
                                     secondary={
@@ -72,6 +81,13 @@ export default function ObjectList({
                                             >
                                                 <ObjectTypeIcon type={object.type} />
                                             </Box>
+                                            <Chip
+                                                component="span"
+                                                size="small"
+                                                label={object.status || '—'}
+                                                color={object.status === 'active' ? 'success' : 'default'}
+                                                variant="outlined"
+                                            />
                                             <span>{getObjectSummary(object)}</span>
                                         </Box>
                                     }
@@ -89,25 +105,23 @@ function getObjectSummary(object: ManagedObject): string {
     if (object.type === 'event') {
         const event = getLatestEvent(object.events);
         if (!event) {
-            return `${object.status} · Event: — · Message: — · Timestamp: —`;
+            return 'Event: — · Message: — · Timestamp: —';
         }
 
-        return `${object.status} · Event: ${event.eventType || '—'} · Message: ${event.message || '—'} · Timestamp: ${formatTimestamp(event.timestamp)}`;
+        return `Event: ${event.eventType || '—'} · Message: ${event.message || '—'} · Timestamp: ${formatDate(event.timestamp)}`;
     }
 
     if (object.type !== 'calendar') {
-        return `${object.status} · ${object.currentValue.toFixed(2)}`;
+        return object.currentValue.toFixed(2);
     }
 
     const interval = getLatestInterval(object.intervals);
-    const nextServiceDate = object.nextServiceDate
-        ? new Date(`${object.nextServiceDate}T00:00:00`).toLocaleDateString()
-        : '—';
+    const nextServiceDate = formatDate(object.nextServiceDate);
     const intervalValue = interval
         ? `${interval.intervalValue} ${interval.intervalUnit}`
         : '—';
 
-    return `${object.status} · Next service: ${nextServiceDate} · Interval: ${intervalValue}`;
+    return `Next service: ${nextServiceDate} · Interval: ${intervalValue}`;
 }
 
 function getObjectTypeLabel(type: string): string {
@@ -153,10 +167,4 @@ function getLatestEvent(events: ObjectEvent[]): ObjectEvent | undefined {
             ? event
             : latest;
     }, undefined);
-}
-
-function formatTimestamp(value: string): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }

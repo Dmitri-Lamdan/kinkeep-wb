@@ -6,7 +6,9 @@ import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import TextField from '@mui/material/TextField';
+import InputAdornment from '@mui/material/InputAdornment';
 import AddIcon from '@mui/icons-material/Add';
+import SearchIcon from '@mui/icons-material/Search';
 import type { SelectChangeEvent } from '@mui/material/Select';
 
 export interface FilterBarProps {
@@ -20,6 +22,7 @@ export interface FilterBarProps {
     onTypeFilterChange: (value: string) => void;
     onStatusFilterChange: (value: string) => void;
     onSearchQueryChange: (value: string) => void;
+    onResetFilters: () => void;
     onAddObject: React.MouseEventHandler<HTMLButtonElement>;
 }
 
@@ -34,6 +37,7 @@ export default function FilterBar({
     onTypeFilterChange,
     onStatusFilterChange,
     onSearchQueryChange,
+    onResetFilters,
     onAddObject,
 }: FilterBarProps) {
     const handleType = (event: SelectChangeEvent) => {
@@ -50,13 +54,13 @@ export default function FilterBar({
                 {header}
                 <Box className="filterBarControls">
                     <Box className="filterBarPrimaryFilters">
-                        <FormControl size="small" sx={{ minWidth: 180 }}>
+                        <FormControl size="small">
                             <InputLabel id="filter-type-label" shrink>
-                                Filter Type
+                                Type
                             </InputLabel>
                             <Select
                                 labelId="filter-type-label"
-                                label="Filter Type"
+                                label="Type"
                                 value={typeFilter}
                                 displayEmpty
                                 onChange={handleType}
@@ -70,13 +74,13 @@ export default function FilterBar({
                             </Select>
                         </FormControl>
 
-                        <FormControl size="small" sx={{ minWidth: 180 }}>
+                        <FormControl size="small">
                             <InputLabel id="filter-status-label" shrink>
-                                Filter Status
+                                Status
                             </InputLabel>
                             <Select
                                 labelId="filter-status-label"
-                                label="Filter Status"
+                                label="Status"
                                 value={statusFilter}
                                 displayEmpty
                                 onChange={handleStatus}
@@ -97,15 +101,29 @@ export default function FilterBar({
                             label="Search"
                             value={searchQuery}
                             onChange={(event) => onSearchQueryChange(event.target.value)}
-                            sx={{ minWidth: 220, flex: 1 }}
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon aria-hidden="true" />
+                                        </InputAdornment>
+                                    ),
+                                },
+                            }}
                         />
+                        <Button
+                            onClick={onResetFilters}
+                            disabled={!typeFilter && !statusFilter && !searchQuery}
+                        >
+                            Reset filters
+                        </Button>
                         <Button
                             variant="contained"
                             startIcon={<AddIcon />}
                             onClick={onAddObject}
                             disabled={addDisabled}
                         >
-                            Add Object
+                            Add object
                         </Button>
                     </Box>
                 </Box>
